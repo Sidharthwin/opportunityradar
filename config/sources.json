@@ -1,0 +1,9 @@
+[
+  {"id":"stripe-internships","name":"Stripe · Internships","kind":"greenhouse","enabled":true,"url":"https://boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true","credibility":0.95,"min_interval_hours":6},
+  {"id":"devpost-hackathons","name":"Devpost · Open hackathons","kind":"devpost","enabled":true,"url":"https://devpost.com/api/hackathons?status%5B%5D=open&order_by=submission_deadline&page=1","credibility":0.9,"min_interval_hours":6},
+  {"id":"hackerearth-challenges","name":"HackerEarth · Challenges","kind":"hackerearth","enabled":true,"url":"https://www.hackerearth.com/chrome-extension/events/","credibility":0.9,"min_interval_hours":6},
+  {"id":"od-internships","name":"Opportunity Desk · Internships","kind":"rss","enabled":true,"url":"https://opportunitydesk.org/category/jobs-and-internships/internships/feed/","opportunity_type":"internship","credibility":0.75,"min_interval_hours":6},
+  {"id":"od-scholarships","name":"Opportunity Desk · Scholarships","kind":"rss","enabled":true,"url":"https://opportunitydesk.org/category/fellowships-and-scholarships/feed/","opportunity_type":"scholarship","credibility":0.75,"min_interval_hours":6},
+  {"id":"od-fellowships","name":"Opportunity Desk · Fellowships","kind":"rss","enabled":true,"url":"https://opportunitydesk.org/category/fellowships/feed/","opportunity_type":"fellowship","credibility":0.75,"min_interval_hours":6},
+  {"id":"remotive","name":"Remotive · Internships","kind":"remotive","enabled":false,"url":"https://remotive.com/api/remote-jobs?search=intern&limit=100","credibility":0.8,"min_interval_hours":6}
+]

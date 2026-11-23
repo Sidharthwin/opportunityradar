@@ -1,0 +1,10 @@
+.env
+.local/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.sqlite3*
+output/
+frontend/node_modules/
+frontend/dist/

@@ -1,0 +1,18 @@
+{
+  "name": "Demo Student",
+  "degree": "BTech",
+  "branch": "Computer Science",
+  "year": 3,
+  "citizenship": "India",
+  "age": 20,
+  "location": "India",
+  "skills": ["python", "machine learning", "javascript"],
+  "interests": ["ai", "hackathon", "research"],
+  "goals": ["career", "learning", "funding"],
+  "hours_per_week": 12,
+  "min_lead_hours": 24,
+  "autonomy": "balanced",
+  "min_score": 40,
+  "approved_facts": ["I am a third-year Computer Science student.", "My skills include Python, machine learning, and JavaScript."],
+  "llm_consent": false
+}

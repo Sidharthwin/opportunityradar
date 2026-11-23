@@ -1,0 +1,17 @@
+[
+  {
+    "title": "Replace with an organiser's real opportunity",
+    "type": "hackathon",
+    "organiser": "Your configured source",
+    "url": "https://example.org/opportunity",
+    "deadline": "2027-01-15T18:29:59Z",
+    "eligibility_verified": true,
+    "eligibility": {"citizenship": ["India"], "degree": ["BTech"], "year_min": 1, "year_max": 4},
+    "skills": ["python"],
+    "interests": ["ai"],
+    "goals": ["learning"],
+    "benefits": ["certificate", "mentorship"],
+    "effort_hours": 6,
+    "requirements": ["Resume", "Project proposal"]
+  }
+]
