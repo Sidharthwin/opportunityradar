@@ -1,0 +1,116 @@
+{
+  "id": "radarRemind00001",
+  "name": "OpportunityRadar 02 - Deadline reminders",
+  "active": false,
+  "nodes": [
+    {
+      "id": "fffc8f45-e7c8-5bfc-ab1c-97b6066e9060",
+      "name": "Run reminders manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "060b59e7-a786-5ce6-b8c4-50694e45689a",
+      "name": "Check reminders every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b021cd7e-56d7-5e30-87c6-5815004bf251",
+      "name": "Persist due reminders once",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        320,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://radar:8000/reminders/dispatch",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "radarApiKey000001",
+          "name": "OpportunityRadar API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
+    },
+    {
+      "id": "5c905990-7f0c-5053-81b3-b09ddc7031b2",
+      "name": "OpportunityRadar 02 - Deadline reminders - guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -420
+      ],
+      "parameters": {
+        "content": "## Durable reminders\nHourly delivery into the authenticated in-app inbox.\nUnique reminder IDs and SQLite transactions prevent duplicate notifications on retries.\nSubmitted, closed, expired, changed, and Assist-mode applications are suppressed.\nRead inbox with the snapshot command; no email account is required.",
+        "height": 220,
+        "width": 600
+      }
+    }
+  ],
+  "connections": {
+    "Run reminders manually": {
+      "main": [
+        [
+          {
+            "node": "Persist due reminders once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check reminders every hour": {
+      "main": [
+        [
+          {
+            "node": "Persist due reminders once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "errorWorkflow": "radarErrors00001"
+  },
+  "pinData": {},
+  "versionId": "1b46fb4e-712f-56cf-861d-0289f78d7406",
+  "tags": []
+}

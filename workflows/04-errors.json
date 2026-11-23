@@ -1,0 +1,87 @@
+{
+  "id": "radarErrors00001",
+  "name": "OpportunityRadar 04 - Error monitoring",
+  "active": false,
+  "nodes": [
+    {
+      "id": "65e7ca61-72ed-568b-b66a-6e75792553fe",
+      "name": "On workflow execution failure",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "d366fd07-3a31-51ca-9f93-ab543ef54287",
+      "name": "Record failure and notify inbox",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        320,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://radar:8000/events/n8n-error",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 300000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "radarApiKey000001",
+          "name": "OpportunityRadar API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
+    },
+    {
+      "id": "14da4522-c24e-5911-af21-6c562bcee820",
+      "name": "OpportunityRadar 04 - Error monitoring - guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -420
+      ],
+      "parameters": {
+        "content": "## Error monitor\nUsed by workflows 01-03. Records execution ID, workflow, and failed node.\nCreates a persistent inbox notification. If the API itself is down, inspect n8n Executions.\nn8n Error Trigger runs for automatic executions; use Executions for manual-run errors.",
+        "height": 220,
+        "width": 600
+      }
+    }
+  ],
+  "connections": {
+    "On workflow execution failure": {
+      "main": [
+        [
+          {
+            "node": "Record failure and notify inbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "versionId": "c8b9b20d-da0a-5041-87ef-acfa08d1b673",
+  "tags": []
+}

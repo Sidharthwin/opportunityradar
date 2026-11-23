@@ -1,0 +1,375 @@
+{
+  "id": "radarDiscover001",
+  "name": "OpportunityRadar 01 - Discovery and preparation",
+  "active": false,
+  "nodes": [
+    {
+      "id": "9c7bf4d5-c0b5-58ca-9f8e-17a9bcfdb2a3",
+      "name": "Run discovery manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "3d940792-2fa1-5421-8313-35e1e00266e7",
+      "name": "Discover at 08 14 and 20 IST",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8,14,20 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "bc858c3f-f08d-5f62-8cfc-d86b2e114a74",
+      "name": "Authenticated discovery webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        360
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "opportunityradar/discover",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "8c418c1e-5415-5c3e-bfc1-78fb18c4feb5",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "radarApiKey000001",
+          "name": "OpportunityRadar API key"
+        }
+      }
+    },
+    {
+      "id": "28c25bd1-eadc-502d-89b2-92738f2be829",
+      "name": "Start durable run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        300,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://radar:8000/runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 300000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { request_key: \"n8n:\" + $execution.id } }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "radarApiKey000001",
+          "name": "OpportunityRadar API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
+    },
+    {
+      "id": "ae60ac9d-a87a-57e7-a232-ecb263de7acb",
+      "name": "Fetch validate and deduplicate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=http://radar:8000/runs/{{ $json.run_id }}/discover",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "radarApiKey000001",
+          "name": "OpportunityRadar API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
+    },
+    {
+      "id": "0aa5669d-1878-58e8-b346-ff09d9bb5f97",
+      "name": "Check eligibility and explain ranking",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        820,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=http://radar:8000/runs/{{ $json.run_id }}/evaluate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "radarApiKey000001",
+          "name": "OpportunityRadar API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
+    },
+    {
+      "id": "8e900303-69a2-53f9-9d42-6850064f78a7",
+      "name": "Prepare packets and approval queue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1080,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=http://radar:8000/runs/{{ $json.run_id }}/prepare",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "radarApiKey000001",
+          "name": "OpportunityRadar API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
+    },
+    {
+      "id": "a6523e6f-3d99-56a3-a914-8dc1fef256b8",
+      "name": "Deliver due in-app reminders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://radar:8000/reminders/dispatch",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "radarApiKey000001",
+          "name": "OpportunityRadar API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
+    },
+    {
+      "id": "d88ff557-b1fd-564f-b565-53ca0202ba6d",
+      "name": "Return run summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1600,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=http://radar:8000/runs/{{ $(\"Start durable run\").item.json.run_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "radarApiKey000001",
+          "name": "OpportunityRadar API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
+    },
+    {
+      "id": "68d73cdd-5314-5c4d-84b3-8e079e81c8b4",
+      "name": "Discovery response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1860,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "bf1af12b-b593-578c-a57f-5b0f86e85822",
+      "name": "OpportunityRadar 01 - Discovery and preparation - guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -420
+      ],
+      "parameters": {
+        "content": "## Discovery and preparation\nManual / scheduled / authenticated webhook. Persistent stages are retry-safe.\nChecks hard rules before weighted ranking; uncertain source data asks for information.\nBalanced and Proactive prepare a local review packet; Assist recommends only.\nNo submission or third-party sharing takes place. Local API required: see README.",
+        "height": 220,
+        "width": 600
+      }
+    }
+  ],
+  "connections": {
+    "Run discovery manually": {
+      "main": [
+        [
+          {
+            "node": "Start durable run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start durable run": {
+      "main": [
+        [
+          {
+            "node": "Fetch validate and deduplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch validate and deduplicate": {
+      "main": [
+        [
+          {
+            "node": "Check eligibility and explain ranking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check eligibility and explain ranking": {
+      "main": [
+        [
+          {
+            "node": "Prepare packets and approval queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare packets and approval queue": {
+      "main": [
+        [
+          {
+            "node": "Deliver due in-app reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deliver due in-app reminders": {
+      "main": [
+        [
+          {
+            "node": "Return run summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return run summary": {
+      "main": [
+        [
+          {
+            "node": "Discovery response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Discover at 08 14 and 20 IST": {
+      "main": [
+        [
+          {
+            "node": "Start durable run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authenticated discovery webhook": {
+      "main": [
+        [
+          {
+            "node": "Start durable run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "errorWorkflow": "radarErrors00001"
+  },
+  "pinData": {},
+  "versionId": "6f7bfa8a-6f10-5f93-9427-26ec32f744da",
+  "tags": []
+}

@@ -1,0 +1,136 @@
+{
+  "id": "radarCommand001",
+  "name": "OpportunityRadar 03 - Profile tracker and approvals",
+  "active": false,
+  "nodes": [
+    {
+      "id": "360d277a-80e7-519d-98c0-b8a61a67119c",
+      "name": "Authenticated command webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "opportunityradar/command",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "8c582ca2-22d7-59e5-8664-3d90c0cffee7",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "radarApiKey000001",
+          "name": "OpportunityRadar API key"
+        }
+      }
+    },
+    {
+      "id": "aa47b97b-5ee9-57df-9aab-982ad8b5d43d",
+      "name": "Validate and execute user command",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        320,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://radar:8000/commands",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 300000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "radarApiKey000001",
+          "name": "OpportunityRadar API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
+    },
+    {
+      "id": "9ab3fd34-adb5-5a8d-b048-1a151872960b",
+      "name": "Return API body and status",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        640,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.body }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode }}"
+        }
+      }
+    },
+    {
+      "id": "26dc47f1-aaac-579f-990e-7286a9cde50d",
+      "name": "OpportunityRadar 03 - Profile tracker and approvals - guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -420
+      ],
+      "parameters": {
+        "content": "## Authenticated frontend API\nPOST /webhook/opportunityradar/command with X-Radar-Key.\nActions: snapshot, profile.update, application.prepare/checklist, approval.decide, application.status, notification.read, sources.list/update, opportunity.import.\nApproval needs confirmed_review=true. Editing creates a fresh approval.\nApproving a packet enables manual submission; it does not send or submit anything.\n400/401/404/409/422 statuses are preserved.",
+        "height": 220,
+        "width": 600
+      }
+    }
+  ],
+  "connections": {
+    "Authenticated command webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate and execute user command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and execute user command": {
+      "main": [
+        [
+          {
+            "node": "Return API body and status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "errorWorkflow": "radarErrors00001"
+  },
+  "pinData": {},
+  "versionId": "2ec37906-7a0f-596e-a7eb-9a09876f19d6",
+  "tags": []
+}
