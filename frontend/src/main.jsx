@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Radar, LayoutDashboard, Compass, Layers3, ShieldCheck, Bell, UserRound, Radio, Activity, ArrowUpRight, ArrowRight, ChevronRight, Search, SlidersHorizontal, Plus, X, Check, CheckCheck, Clock3, CalendarDays, Sparkles, MapPin, ExternalLink, RefreshCw, LogOut, Menu, CircleHelp, FileText, Download, Copy, CheckCircle2, AlertCircle, LoaderCircle, BriefcaseBusiness, Trophy, GraduationCap, FlaskConical, Send, CircleDot, ChevronDown, Inbox, Save, Settings2, LockKeyhole, Bookmark, Zap, Wifi, PencilLine } from 'lucide-react';
 import './style.css';
+import './workspace.css';
 
 const icons = { internship: BriefcaseBusiness, hackathon: Trophy, scholarship: GraduationCap, fellowship: FlaskConical, competition: Trophy, research: FlaskConical };
 const nav = [['overview', 'Overview', LayoutDashboard], ['opportunities', 'Opportunities', Compass], ['applications', 'Applications', Layers3], ['approvals', 'Approval queue', ShieldCheck], ['inbox', 'Inbox', Bell], ['profile', 'My profile', UserRound], ['sources', 'Sources', Radio], ['activity', 'Activity log', Activity]];
