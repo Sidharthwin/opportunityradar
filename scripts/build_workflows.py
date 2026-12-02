@@ -59,7 +59,7 @@ def main():
     manual = node("Run discovery manually", "manualTrigger", {}, 0)
     schedule = node("Discover at 08 14 and 20 IST", "scheduleTrigger", {"rule": {"interval": [{"field": "cronExpression", "expression": "0 8,14,20 * * *"}]}}, 0, 180, 1.2)
     trigger = webhook("Authenticated discovery webhook", "opportunityradar/discover", 0, 360)
-    start = http("Start durable run", "/runs", 300, body='={{ { request_key: "n8n:" + $execution.id } }}')
+    start = http("Start durable run", "/runs", 300, body='={{ { request_key: "n8n:" + $execution.id, user_id: $json.body?.user_id || $json.id || "default" } }}')
     steps = [http(name, '=http://radar:8000/runs/{{ $json.run_id }}/' + stage, x)
              for name, stage, x in [("Fetch validate and deduplicate", "discover", 560),
                                     ("Check eligibility and explain ranking", "evaluate", 820),
@@ -67,9 +67,12 @@ def main():
     rem = http("Deliver due in-app reminders", "/reminders/dispatch", 1340)
     summary = http("Return run summary", '=http://radar:8000/runs/{{ $("Start durable run").item.json.run_id }}', 1600, "GET")
     reply = respond("Discovery response", 1860)
+    all_users = http("List local user workspaces", "/users", 0, "GET")
+    all_users["position"] = [0, 650]
+    each_user = node("Discover for each user", "splitOut", {"fieldToSplitOut": "users", "options": {}}, 300, 650, 1)
     tail = [x["name"] for x in [start, *steps, rem, summary, reply]]
-    discovery = make("radarDiscover001", "OpportunityRadar 01 - Discovery and preparation", [manual, schedule, trigger, start, *steps, rem, summary, reply],
-          [[manual["name"], *tail], [schedule["name"], start["name"]], [trigger["name"], start["name"]]],
+    discovery = make("radarDiscover001", "OpportunityRadar 01 - Discovery and preparation", [manual, schedule, trigger, all_users, each_user, start, *steps, rem, summary, reply],
+          [[manual["name"], *tail], [schedule["name"], all_users["name"], each_user["name"], start["name"]], [trigger["name"], start["name"]]],
           "## Discovery and preparation\nManual / scheduled / authenticated webhook. Persistent stages are retry-safe.\nChecks hard rules before weighted ranking; uncertain source data asks for information.\nBalanced and Proactive prepare a local review packet; Assist recommends only.\nNo submission or third-party sharing takes place. Local API required: see README.")
     rm = node("Run reminders manually", "manualTrigger", {}, 0)
     rs = node("Check reminders every hour", "scheduleTrigger", {"rule": {"interval": [{"field": "hours", "hoursInterval": 1}]}}, 0, 180, 1.2)

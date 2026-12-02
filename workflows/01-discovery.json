@@ -59,6 +59,48 @@
       }
     },
     {
+      "id": "370df2b3-4007-5267-86ed-9900307e3e4a",
+      "name": "List local user workspaces",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        650
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://radar:8000/users",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "radarApiKey000001",
+          "name": "OpportunityRadar API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
+    },
+    {
+      "id": "2f17093f-88d1-539d-9534-ddac0926fa64",
+      "name": "Discover for each user",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        300,
+        650
+      ],
+      "parameters": {
+        "fieldToSplitOut": "users",
+        "options": {}
+      }
+    },
+    {
       "id": "28c25bd1-eadc-502d-89b2-92738f2be829",
       "name": "Start durable run",
       "type": "n8n-nodes-base.httpRequest",
@@ -77,7 +119,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { request_key: \"n8n:\" + $execution.id } }}"
+        "jsonBody": "={{ { request_key: \"n8n:\" + $execution.id, user_id: $json.body?.user_id || $json.id || \"default\" } }}"
       },
       "credentials": {
         "httpHeaderAuth": {
@@ -339,6 +381,28 @@
       ]
     },
     "Discover at 08 14 and 20 IST": {
+      "main": [
+        [
+          {
+            "node": "List local user workspaces",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List local user workspaces": {
+      "main": [
+        [
+          {
+            "node": "Discover for each user",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Discover for each user": {
       "main": [
         [
           {
