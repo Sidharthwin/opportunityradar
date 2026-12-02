@@ -157,6 +157,16 @@ flowchart LR
 
 All four workflows are imported and published by startup. The workflows require the included backend; they are not standalone portal scrapers.
 
+## Separate local users
+
+Click the profile name at the top of the sidebar to create or switch user workspaces. A new workspace starts with an empty listing and application history. Complete **My profile**, choose its **Sources**, then **Refresh radar** to discover real listings. Profiles, source settings, rankings, applications, documents, and notifications are stored separately. Public listings can overlap; scores depend on each profile and configured sources.
+
+These workspaces share the existing local operator password. They are intended for one operator managing local profiles, not independent accounts on a public server. The original profile remains the `default` workspace. Other databases and documents live under `/data/users/<user_id>/` in the existing Docker volume.
+
+Browser requests use a signed workspace cookie. The backend forwards that selection to n8n; a discovery run keeps its user ID for every stage even if the browser switches users. API clients include `user_id` in `/commands`, `/runs`, or the discovery webhook body (omitting it selects `default`). Preserve the complete returned run ID, including its user prefix, for subsequent stage requests. Authenticated `GET /users` lists available workspaces.
+
+Scheduled discovery at 08:00, 14:00, and 20:00 Asia/Kolkata lists all users and processes each workspace with its own sources and profile. Manual execution in the n8n editor uses `default`; **Refresh radar** in the app runs for the selected user. Hourly reminders dispatch separately across all workspaces. Apply workflow changes with `python3 scripts/start.py --reimport`.
+
 ## Development
 
 ```sh
@@ -199,4 +209,4 @@ Passwords and snapshots are private and gitignored. To rotate the browser passwo
 
 ## Scope
 
-This is a complete **single-user local MVP**, with a working frontend, backend, automation, local files, and optional model integration. Demo content remains fictional until you configure real sources and your profile. Portal-specific automatic submission, offer monitoring, payments, email delivery, calendar synchronization, multi-user tenancy, and public hosting are outside this implementation. The stack binds to loopback; a public deployment needs its own HTTPS, identity, database, and operational design.
+This is a **local MVP with separate operator-managed user workspaces**, a working frontend, backend, automation, local files, and optional model integration. Demo content remains fictional; live sources retain missing-data warnings until deadlines and eligibility are verified. Portal-specific automatic submission, offer monitoring, payments, email delivery, calendar synchronization, independent user authentication, and public hosting are outside this implementation. The stack binds to loopback; a public deployment needs its own HTTPS, identity, database, and operational design.
