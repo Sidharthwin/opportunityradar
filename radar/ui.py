@@ -18,13 +18,43 @@ from pydantic import BaseModel, Field
 
 from .models import Command
 from .engine import iso
+from .users import Users
 
 COOKIE = "radar_session"
+USER_COOKIE = "radar_workspace"
 SESSION_SECONDS = 12 * 3600
 
 
 class Login(BaseModel):
     password: str = Field(min_length=1, max_length=200)
+
+
+class NewUser(BaseModel):
+    profile: dict
+    is_test: bool = False
+
+
+class SelectUser(BaseModel):
+    user_id: str
+
+
+def workspace_id(request):
+    value = request.cookies.get(USER_COOKIE, "")
+    if not value:
+        return "default"
+    try:
+        uid, sig = value.split(".", 1)
+    except ValueError:
+        raise HTTPException(401, "Invalid workspace selection")
+    expected = hmac.new(signing_key(), ("workspace:" + uid).encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(sig, expected):
+        raise HTTPException(401, "Invalid workspace selection")
+    return uid
+
+
+def set_workspace(response, request, uid):
+    signature = hmac.new(signing_key(), ("workspace:" + uid).encode(), hashlib.sha256).hexdigest()
+    response.set_cookie(USER_COOKIE, uid + "." + signature, httponly=True, samesite="strict", secure=request.url.scheme == "https", max_age=SESSION_SECONDS, path="/")
 
 
 def signing_key():
@@ -61,6 +91,25 @@ def same_origin(request: Request):
 
 
 def register_ui(app, get_radar):
+    def selected_radar(request):
+        return Users(get_radar()).get(workspace_id(request))
+
+    @app.get("/ui/users", dependencies=[Depends(session)])
+    def list_users(request: Request):
+        return {"users": Users(get_radar()).list(), "current_user_id": workspace_id(request)}
+
+    @app.post("/ui/users", dependencies=[Depends(session), Depends(same_origin)])
+    def create_user(body: NewUser):
+        try:
+            return Users(get_radar()).create(body.profile, body.is_test)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/ui/users/select", dependencies=[Depends(session), Depends(same_origin)])
+    def select_user(body: SelectUser, request: Request, response: Response):
+        Users(get_radar()).get(body.user_id)
+        set_workspace(response, request, body.user_id)
+        return {"current_user_id": body.user_id}
     @app.middleware("http")
     async def browser_headers(request, call_next):
         response = await call_next(request)
@@ -97,6 +146,7 @@ def register_ui(app, get_radar):
     @app.post("/ui/logout", dependencies=[Depends(session), Depends(same_origin)])
     def logout(response: Response):
         response.delete_cookie(COOKIE, path="/", samesite="strict")
+        response.delete_cookie(USER_COOKIE, path="/", samesite="strict")
         return {"authenticated": False}
 
     def proxy(path, body):
@@ -115,12 +165,16 @@ def register_ui(app, get_radar):
         return payload
 
     @app.post("/ui/command", dependencies=[Depends(session), Depends(same_origin)])
-    def command(body: Command):
-        return proxy("command", body.model_dump())
+    def command(body: Command, request: Request):
+        uid = workspace_id(request)
+        Users(get_radar()).get(uid)
+        return proxy("command", {**body.model_dump(), "user_id": uid})
 
     @app.post("/ui/discover", dependencies=[Depends(session), Depends(same_origin)])
-    def discover():
-        return proxy("discover", {})
+    def discover(request: Request):
+        uid = workspace_id(request)
+        Users(get_radar()).get(uid)
+        return proxy("discover", {"user_id": uid})
 
     @app.get("/ui/system", dependencies=[Depends(session)])
     def system():
@@ -128,7 +182,7 @@ def register_ui(app, get_radar):
 
     @app.post("/ui/documents/{application_id}", dependencies=[Depends(session), Depends(same_origin)])
     async def upload(application_id: str, request: Request):
-        radar = get_radar()
+        radar = selected_radar(request)
         with radar.store.connection() as db:
             radar.require(db, "applications", application_id)
         name = Path(unquote(request.headers.get("x-file-name", ""))).name
@@ -177,8 +231,8 @@ def register_ui(app, get_radar):
             raise
 
     @app.get("/ui/documents/{document_id}", dependencies=[Depends(session)])
-    def download_document(document_id: str):
-        radar = get_radar()
+    def download_document(document_id: str, request: Request):
+        radar = selected_radar(request)
         with radar.store.connection() as db:
             document = radar.require(db, "documents", document_id)
         path = Path(radar.store.path).parent / "documents" / (document["id"] + document["suffix"])

@@ -97,6 +97,7 @@ class Opportunity(BaseModel):
 
 class Command(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    user_id: str = "default"
     action: Literal["snapshot", "profile.update", "application.prepare", "application.checklist", "approval.decide", "application.status", "notification.read", "sources.list", "sources.update", "opportunity.import", "opportunity.verify"]
     data: dict[str, Any] = Field(default_factory=dict)
 

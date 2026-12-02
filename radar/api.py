@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, ValidationError
 from .models import Command
 from .service import Radar
 from .store import Store
+from .users import Users, split_run, scope_summary
 
 
 @lru_cache
@@ -27,12 +28,13 @@ def authenticate(x_radar_key: Optional[str] = Header(default=None)):
         raise HTTPException(401, "Invalid X-Radar-Key")
 
 
-app = FastAPI(title="OpportunityRadar", version="1.0.0", description="Single-user opportunity agent. Authenticate with X-Radar-Key. The demo profile and opportunities are fictional.")
+app = FastAPI(title="OpportunityRadar", version="1.0.0", description="Local opportunity agent with isolated user workspaces. Authenticate with X-Radar-Key. Workspaces share one local operator login.")
 auth = [Depends(authenticate)]
 
 
 class StartRequest(BaseModel):
     request_key: Optional[str] = Field(default=None, max_length=200)
+    user_id: str = "default"
 
 
 @app.get("/health")
@@ -40,43 +42,54 @@ def health():
     return {"status": "ok"}
 
 
+@app.get("/users", dependencies=auth)
+def users():
+    return {"users": Users(get_radar()).list()}
+
+
 @app.post("/runs", dependencies=auth)
 def start(body: StartRequest):
-    return get_radar().start(body.request_key)
+    return scope_summary(Users(get_radar()).get(body.user_id).start(body.request_key), body.user_id)
 
 
 @app.post("/runs/{run_id}/discover", dependencies=auth)
 def discover(run_id: str):
-    result = get_radar().discover(run_id)
+    radar, local_id = split_run(Users(get_radar()), run_id)
+    result = radar.discover(local_id)
     if result["stage"] == "source_failed":
         raise HTTPException(502, result)
-    return result
+    return {**result, "run_id": run_id}
 
 
 @app.post("/runs/{run_id}/evaluate", dependencies=auth)
 def evaluate(run_id: str):
-    return get_radar().evaluate_run(run_id)
+    radar, local_id = split_run(Users(get_radar()), run_id)
+    return {**radar.evaluate_run(local_id), "run_id": run_id}
 
 
 @app.post("/runs/{run_id}/prepare", dependencies=auth)
 def prepare(run_id: str):
-    return get_radar().prepare_run(run_id)
+    radar, local_id = split_run(Users(get_radar()), run_id)
+    return {**radar.prepare_run(local_id), "run_id": run_id}
 
 
 @app.get("/runs/{run_id}", dependencies=auth)
 def summary(run_id: str):
-    return get_radar().summary(run_id)
+    radar, local_id = split_run(Users(get_radar()), run_id)
+    return {**radar.summary(local_id), "run_id": run_id}
 
 
 @app.post("/reminders/dispatch", dependencies=auth)
 def reminders():
-    return get_radar().dispatch()
+    users = Users(get_radar())
+    results = [{"user_id": user["id"], **users.get(user["id"]).dispatch()} for user in users.list()]
+    return {"delivered": sum(r["delivered"] for r in results), "expired": sum(r["expired"] for r in results), "channel": "in_app", "users": results}
 
 
 @app.post("/commands", dependencies=auth)
 def commands(body: Command):
     try:
-        return get_radar().command(body)
+        return Users(get_radar()).get(body.user_id).command(body)
     except ValidationError as exc:
         # Nested profile validation is explicit to preserve readable 422s through the n8n gateway.
         raise HTTPException(422, str(exc)) from exc
